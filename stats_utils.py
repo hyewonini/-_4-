@@ -1,7 +1,11 @@
 import matplotlib.pyplot as plt
+from matplotlib import rc
 import seaborn as sns
 import streamlit as st
 
+# 한글 폰트 설정
+rc("font", family="Malgun Gothic")
+rc("axes", unicode_minus=False)
 
 # ---------------------------------
 # 업로드된 파일 통계 (Streamlit 출력)

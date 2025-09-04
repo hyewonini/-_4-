@@ -213,12 +213,32 @@ if rule_file:
     except Exception as e:
         st.error(f"룰셋 처리 중 오류 발생: {e}")
 
+# st.subheader("현재 적용된 룰셋")
+# try:
+#     with open("rules.yar", "r", encoding="utf-8") as f:
+#         st.code(f.read(), language="yaml")
+# except FileNotFoundError:
+#     st.warning("rules.yar 파일이 아직 없습니다.")
+
 st.subheader("현재 적용된 룰셋")
 try:
     with open("rules.yar", "r", encoding="utf-8") as f:
-        st.code(f.read(), language="yaml")
+        content = f.read()
+
+    # "rule " 단위로 분리
+    rules = content.split("rule ")
+    for rule in rules:
+        if rule.strip():
+            # rule 이름 추출
+            header = rule.split("{", 1)[0].strip()
+            rule_name = header.split()[0] if header else "Unknown_Rule"
+
+            with st.expander(f"📜 {rule_name}"):
+                st.code("rule " + rule, language="yaml")
+
 except FileNotFoundError:
     st.warning("rules.yar 파일이 아직 없습니다.")
+
 
 st.markdown("---")
 
