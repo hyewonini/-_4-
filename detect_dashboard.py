@@ -213,13 +213,6 @@ if rule_file:
     except Exception as e:
         st.error(f"룰셋 처리 중 오류 발생: {e}")
 
-# st.subheader("현재 적용된 룰셋")
-# try:
-#     with open("rules.yar", "r", encoding="utf-8") as f:
-#         st.code(f.read(), language="yaml")
-# except FileNotFoundError:
-#     st.warning("rules.yar 파일이 아직 없습니다.")
-
 st.subheader("현재 적용된 룰셋")
 try:
     with open("rules.yar", "r", encoding="utf-8") as f:

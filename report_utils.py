@@ -120,7 +120,7 @@ def save_pdf_report(df, results):
     risk_counts = df["위험도"].value_counts()
     fig, ax = plt.subplots(figsize=(4,3))
     sns.barplot(x=risk_counts.index, y=risk_counts.values, ax=ax,
-                palette=["#E74C3C", "#F39C12", "#2ECC71"])
+                palette=["#2ECC71", "#F39C12", "#E74C3C"])
     bar_path = "reports/bar.png"
     plt.savefig(bar_path)
     plt.close(fig)

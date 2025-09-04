@@ -54,7 +54,7 @@ def show_statistics(df):
             x=risk_counts.index,
             y=risk_counts.values,
             ax=ax,
-            palette=["#E74C3C", "#F39C12", "#2ECC71"],  # 정상=초록, 주의=주황, 심각=빨강
+            palette=["#2ECC71", "#F39C12", "#E74C3C"],  # 정상=초록, 주의=주황, 심각=빨강
         )
         ax.set_ylabel("파일 수")
         st.pyplot(fig, use_container_width=False)
