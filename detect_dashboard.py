@@ -2,23 +2,15 @@ import streamlit as st
 import pandas as pd
 import os
 import datetime
-import json
-import matplotlib.pyplot as plt
-import seaborn as sns
 import uuid
 
 from detect import analyze_file
+from stats_utils import show_statistics
+from report_utils import save_json_report, save_pdf_report
 
 # ---------------------------------
 # 전역 설정
 # ---------------------------------
-# 한글 폰트 설정
-plt.rcParams['font.family'] ='Malgun Gothic'
-plt.rcParams['axes.unicode_minus'] =False
-
-sns.set_style("whitegrid")
-sns.set_palette("Set2")
-
 st.set_page_config(page_title="악성코드 탐지 대시보드", layout="wide")
 st.title("🔍 악성코드 탐지 대시보드")
 
@@ -34,8 +26,8 @@ col1, col2 = st.columns([2, 2])
 
 with col1:
     uploaded_files = st.file_uploader(
-        "분석할 파일 업로드", 
-        type=None, 
+        "분석할 파일 업로드",
+        type=None,
         accept_multiple_files=True
     )
 
@@ -46,8 +38,8 @@ with col1:
             """
             <style>
             div[role="radiogroup"] {
-                max-height: 200px;   /* 표시 높이 제한 */
-                overflow: auto;    /* 스크롤 생성 */
+                max-height: 200px;
+                overflow: auto;
                 border: 1px solid #ddd;
                 padding: 5px;
                 border-radius: 5px;
@@ -72,16 +64,17 @@ with col2:
                 key=target_file.name
             )
         else:
-            # 지원하지 않는 확장자의 경우
             st.info("❌ 해당 파일은 미리보기를 지원하지 않습니다.")
 
+# ---------------------------------
+# 2. 업로드된 파일 분석 실행
+# ---------------------------------
 if uploaded_files:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     TEMP_DIR = os.path.join(BASE_DIR, "temp")
     os.makedirs(TEMP_DIR, exist_ok=True)
 
     for uploaded_file in uploaded_files:
-        # 파일 임시 저장
         ext = os.path.splitext(uploaded_file.name)[1]
         unique_name = str(uuid.uuid4()) + ext
         safe_path = os.path.join(TEMP_DIR, unique_name)
@@ -112,50 +105,41 @@ if uploaded_files:
             "탐지시각": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         })
 
-        # 임시 파일 삭제
-        try:
-            os.remove(safe_path)
-        except Exception:
-            pass
-
-        # Streamlit 내부 temp 파일 정리
+        # 임시 파일 정리
+        try: os.remove(safe_path)
+        except: pass
         try:
             if hasattr(uploaded_file, "close"):
                 uploaded_file.close()
-        except Exception:
-            pass
+        except: pass
 
     df = pd.DataFrame(results)
 
 st.markdown("---")
 
 # ---------------------------------
-# 2. 탐지 결과
+# 3. 탐지 결과
 # ---------------------------------
 st.header("🔍 탐지 결과")
 
 if not df.empty:
-    # 위험도 레이블 매핑
     risk_map = {"Low": "정상", "Medium": "주의", "High": "심각"}
     df["위험도"] = df["위험도"].map(risk_map)
 
-    # 요약
     normal_count = (df["위험도"] == "정상").sum()
     medium_count = (df["위험도"] == "주의").sum()
     high_count = (df["위험도"] == "심각").sum()
     st.write(f"✅ 정상 {normal_count}개 | 🟠 주의 {medium_count}개 | 🔴 심각 {high_count}개")
 
-    # 표시할 컬럼 순서
     display_cols = ["파일명", "위험도", "탐지여부", "매칭 룰", "크기(KB)", "탐지시각"]
     df_display = df[display_cols].copy()
 
-    # 상세보기 다이얼로그 함수
+    # 상세보기 다이얼로그
     @st.dialog("📄 파일 상세 결과")
     def show_file_detail():
         selected_file = st.selectbox("상세 보기를 원하는 파일 선택", df_display["파일명"])
         if selected_file:
             row = df_display[df_display["파일명"] == selected_file].iloc[0]
-
             상태 = (
                 "🔴 심각" if row["위험도"] == "심각"
                 else "🟠 주의" if row["위험도"] == "주의"
@@ -177,103 +161,37 @@ if not df.empty:
             """)
 
     top_col1, top_col2 = st.columns([8, 1])
-    with top_col1:
-        st.subheader("탐지 결과 표")
+    with top_col1: st.subheader("탐지 결과 표")
     with top_col2:
         if st.button("📄 상세 보기", use_container_width=True):
             show_file_detail()
 
-    # 표 출력
+    # 색상 강조 DataFrame
     def highlight_risk(row):
         if row["위험도"] == "정상":
-            return ["background-color: #e8f5e9"] * len(row)   # 연한 초록
+            return ["background-color: #e8f5e9"] * len(row)
         elif row["위험도"] == "주의":
-            return ["background-color: #fff3e0"] * len(row)   # 연한 주황
+            return ["background-color: #fff3e0"] * len(row)
         elif row["위험도"] == "심각":
-            return ["background-color: #ffebee"] * len(row)   # 연한 빨강
+            return ["background-color: #ffebee"] * len(row)
         else:
             return [""] * len(row)
 
     styled_df = df_display.style.apply(highlight_risk, axis=1)
-
     st.dataframe(styled_df, use_container_width=True, height=250)
-    # st.dataframe(df_display, use_container_width=True, height=250)
 
 st.markdown("---")
 
 # ---------------------------------
-# 3. 업로드된 파일 전체 통계
+# 4. 업로드된 파일 전체 통계
 # ---------------------------------
-st.header("📊 업로드된 파일 전체 통계")
-
 if not df.empty:
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        st.subheader("정상 vs 악성 비율")
-        counts = df["탐지여부"].value_counts()
-
-        fig, ax = plt.subplots(figsize=(2, 2))
-        wedges, texts, autotexts = ax.pie(
-            counts,
-            labels=counts.index,
-            autopct="%1.1f%%",
-            startangle=90,
-            colors=["#E74C3C", "#C0C0C0"],  # 악성=빨강, 정상=녹색
-        )
-
-        # 퍼센트 텍스트 크기 줄이기
-        for autotext in autotexts:
-            autotext.set_fontsize(8)
-
-        # 도넛 중앙 흰색 원 추가
-        centre_circle = plt.Circle((0, 0), 0.70, fc="white")
-        fig.gca().add_artist(centre_circle)
-
-        ax.axis("equal")  # 원형 유지
-        st.pyplot(fig, use_container_width=False)
-
-
-    with col2:
-        st.subheader("위험도 분포")
-        risk_counts = df["위험도"].value_counts()
-        fig, ax = plt.subplots(figsize=(4, 3))
-        sns.barplot(
-            x=risk_counts.index,
-            y=risk_counts.values,
-            ax=ax,
-            palette=["#E74C3C", "#F39C12", "#2ECC71"],
-        )
-        st.pyplot(fig, use_container_width=False)
-    
-    with col3:
-        st.subheader("룰별 탐지 건수 (Top 10)")
-
-        rule_counts = df["매칭 룰"].value_counts().head(10)
-
-        max_label_len = 15
-        labels = [
-            (rule if len(rule) <= max_label_len else rule[:max_label_len] + "...")
-            for rule in rule_counts.index
-        ]
-
-        fig, ax = plt.subplots(figsize=(4, 3))
-        sns.barplot(
-            x=labels, 
-            y=rule_counts.values, 
-            ax=ax, 
-            color="#3498db"
-        )
-        ax.set_ylabel("탐지 건수")
-        ax.set_xlabel("룰 이름 (생략 표시)")
-        ax.set_xticklabels(ax.get_xticklabels())
-
-        st.pyplot(fig)
+    show_statistics(df)
 
 st.markdown("---")
 
 # ---------------------------------
-# 4. 룰 관리
+# 5. 룰 관리
 # ---------------------------------
 st.header("⚙️ 룰 관리")
 
@@ -305,15 +223,17 @@ except FileNotFoundError:
 st.markdown("---")
 
 # ---------------------------------
-# 5. 보고서 생성
+# 6. 보고서 생성
 # ---------------------------------
 st.header("📝 보고서 생성")
-if st.button("보고서 저장 (.json)"):
-    if not df.empty:
-        os.makedirs("reports", exist_ok=True)
-        report_path = os.path.join("reports", f"report_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.json")
-        with open(report_path, "w", encoding="utf-8") as f:
-            json.dump(results, f, indent=4, ensure_ascii=False)
-        st.success(f"보고서 저장 완료: {report_path}")
-    else:
-        st.warning("보고서 저장 전에 파일을 업로드하고 탐지를 실행하세요.")
+
+col1, col2 = st.columns(2)
+with col1:
+    if st.button("보고서 저장 (.json)"):
+        path = save_json_report(results)
+        st.success(f"보고서 저장 완료: {path}")
+
+with col2:
+    if st.button("보고서 저장 (.pdf)"):
+        path = save_pdf_report(df, results)
+        st.success(f"PDF 보고서 저장 완료: {path}")
