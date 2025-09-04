@@ -26,4 +26,6 @@ Thumbs.db
 
 # VSCode 설정
 .vscode/
+*.xlsm
+
 
