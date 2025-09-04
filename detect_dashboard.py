@@ -103,7 +103,7 @@ if uploaded_files:
             risk = "Low"
 
         results.append({
-            "파일명": analysis["metadata"]["file_name"],
+            "파일명": uploaded_file.name,
             "크기(KB)": analysis["metadata"]["file_size"] // 1024,
             "SHA256": analysis["metadata"]["hashes"]["sha256"],
             "탐지여부": "악성" if is_malicious else "정상",
@@ -135,17 +135,69 @@ st.markdown("---")
 st.header("🔍 탐지 결과")
 
 if not df.empty:
-    # 위험도 요약
-    st.subheader("⚠️ 위험도 요약")
-    normal_count = (df["위험도"] == "Low").sum()
-    medium_count = (df["위험도"] == "Medium").sum()
-    high_count = (df["위험도"] == "High").sum()
+    # 위험도 레이블 매핑
+    risk_map = {"Low": "정상", "Medium": "주의", "High": "심각"}
+    df["위험도"] = df["위험도"].map(risk_map)
 
+    # 요약
+    normal_count = (df["위험도"] == "정상").sum()
+    medium_count = (df["위험도"] == "주의").sum()
+    high_count = (df["위험도"] == "심각").sum()
     st.write(f"✅ 정상 {normal_count}개 | 🟠 주의 {medium_count}개 | 🔴 심각 {high_count}개")
 
-    st.dataframe(df, use_container_width=True, height=250)
+    # 표시할 컬럼 순서
+    display_cols = ["파일명", "위험도", "탐지여부", "매칭 룰", "크기(KB)", "탐지시각"]
+    df_display = df[display_cols].copy()
 
-st.markdown("---")
+    # 상세보기 다이얼로그 함수
+    @st.dialog("📄 파일 상세 결과")
+    def show_file_detail():
+        selected_file = st.selectbox("상세 보기를 원하는 파일 선택", df_display["파일명"])
+        if selected_file:
+            row = df_display[df_display["파일명"] == selected_file].iloc[0]
+
+            상태 = (
+                "🔴 심각" if row["위험도"] == "심각"
+                else "🟠 주의" if row["위험도"] == "주의"
+                else "🟢 정상"
+            )
+            권장 = (
+                "실행 금지, 삭제 권장" if row["위험도"] == "심각"
+                else "출처 확인 권장" if row["위험도"] == "주의"
+                else "별다른 조치 필요 없음"
+            )
+            탐지근거 = row["매칭 룰"] if row["매칭 룰"] != "-" else "특이사항 없음"
+
+            st.markdown(f"""
+            **파일명:** {row['파일명']}  
+            **상태:** {상태}  
+            **탐지 근거:** {탐지근거}  
+            **권장 행동:** {권장}  
+            **검사 시각:** {row['탐지시각']}  
+            """)
+
+    top_col1, top_col2 = st.columns([8, 1])
+    with top_col1:
+        st.subheader("탐지 결과 표")
+    with top_col2:
+        if st.button("📄 상세 보기", use_container_width=True):
+            show_file_detail()
+
+    # 표 출력
+    def highlight_risk(row):
+        if row["위험도"] == "정상":
+            return ["background-color: #e8f5e9"] * len(row)   # 연한 초록
+        elif row["위험도"] == "주의":
+            return ["background-color: #fff3e0"] * len(row)   # 연한 주황
+        elif row["위험도"] == "심각":
+            return ["background-color: #ffebee"] * len(row)   # 연한 빨강
+        else:
+            return [""] * len(row)
+
+    styled_df = df_display.style.apply(highlight_risk, axis=1)
+
+    st.dataframe(styled_df, use_container_width=True, height=250)
+    # st.dataframe(df_display, use_container_width=True, height=250)
 
 # ---------------------------------
 # 3. 업로드된 파일 전체 통계
@@ -159,17 +211,27 @@ if not df.empty:
         st.subheader("정상 vs 악성 비율")
         counts = df["탐지여부"].value_counts()
         fig, ax = plt.subplots(figsize=(3, 3))
-        ax.pie(counts, labels=counts.index, autopct="%1.1f%%", startangle=90,
-               colors=[ "#ff6b6b", "#4ecdc4",])
+        ax.pie(
+            counts,
+            labels=counts.index,
+            autopct="%1.1f%%",
+            startangle=90,
+            colors=["#ff6b6b", "#4ecdc4"],
+        )
         st.pyplot(fig, use_container_width=False)
 
     with col2:
         st.subheader("위험도 분포")
         risk_counts = df["위험도"].value_counts()
         fig, ax = plt.subplots(figsize=(4, 3))
-        sns.barplot(x=risk_counts.index, y=risk_counts.values, ax=ax,
-                    palette=["#2ecc71", "#f39c12", "#e74c3c"])
+        sns.barplot(
+            x=risk_counts.index,
+            y=risk_counts.values,
+            ax=ax,
+            palette=["#e74c3c", "#f39c12", "#2ecc71"],
+        )
         st.pyplot(fig, use_container_width=False)
+    
     with col3:
         st.subheader("룰별 탐지 건수")
         rule_counts = df["매칭 룰"].value_counts()
