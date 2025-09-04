@@ -1,0 +1,8 @@
+streamlit
+yara-python
+pandas
+matplotlib
+seaborn
+oletools
+openpyxl
+xlrd
