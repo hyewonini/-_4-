@@ -33,16 +33,47 @@ st.header("📂 파일 업로드 및 미리보기")
 col1, col2 = st.columns([2, 2])
 
 with col1:
-    uploaded_files = st.file_uploader("분석할 파일 업로드", type=None, accept_multiple_files=True)
+    uploaded_files = st.file_uploader(
+        "분석할 파일 업로드", 
+        type=None, 
+        accept_multiple_files=True
+    )
+
+    selected_file = None
+    if uploaded_files:
+        file_names = [f.name for f in uploaded_files]
+        st.markdown(
+            """
+            <style>
+            div[role="radiogroup"] {
+                max-height: 200px;   /* 표시 높이 제한 */
+                overflow: auto;    /* 스크롤 생성 */
+                border: 1px solid #ddd;
+                padding: 5px;
+                border-radius: 5px;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True
+        )
+        selected_file = st.radio("파일 선택", file_names)
 
 with col2:
-    if uploaded_files:
-        st.subheader("📄 파일 미리보기 (텍스트/스크립트)")
-        for uploaded_file in uploaded_files:
-            if uploaded_file.name.endswith((".txt", ".ps1")):
-                st.markdown(f"**{uploaded_file.name}**")
-                content = uploaded_file.getvalue().decode("utf-8", errors="ignore")
-                st.text(content[:500] + ("..." if len(content) > 500 else ""))
+    if uploaded_files and selected_file:
+        st.subheader("📄 파일 미리보기")
+        target_file = next(f for f in uploaded_files if f.name == selected_file)
+
+        if target_file.name.endswith((".txt", ".ps1")):
+            content = target_file.getvalue().decode("utf-8", errors="ignore")
+            st.text_area(
+                label=f"{target_file.name}",
+                value=content,
+                height=480,
+                key=target_file.name
+            )
+        else:
+            # 지원하지 않는 확장자의 경우
+            st.info("❌ 해당 파일은 미리보기를 지원하지 않습니다.")
 
 if uploaded_files:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -129,7 +160,7 @@ if not df.empty:
         counts = df["탐지여부"].value_counts()
         fig, ax = plt.subplots(figsize=(3, 3))
         ax.pie(counts, labels=counts.index, autopct="%1.1f%%", startangle=90,
-               colors=["#4ecdc4", "#ff6b6b"])
+               colors=[ "#ff6b6b", "#4ecdc4",])
         st.pyplot(fig, use_container_width=False)
 
     with col2:

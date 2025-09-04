@@ -1,9 +1,6 @@
 # create_sample_xlsm.py
 import os
-
 import openpyxl
-
-
 import xlwings as xw
 
 # -------------------------------
