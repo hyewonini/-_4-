@@ -30,7 +30,7 @@ def show_statistics(df):
             labels=counts.index,
             autopct="%1.1f%%",
             startangle=90,
-            colors=["#E74C3C", "#C0C0C0"],  # 악성=빨강, 정상=회색
+            colors=["#C0C0C0", "#E74C3C"],  # 악성=빨강, 정상=회색
         )
 
         # 퍼센트 텍스트 크기 줄이기

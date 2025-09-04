@@ -105,7 +105,7 @@ def save_pdf_report(df, results):
         labels=counts.index,
         autopct="%1.1f%%",
         startangle=90,
-        colors=["#E74C3C", "#C0C0C0"],  # 악성=빨강, 정상=회색
+        colors=["#C0C0C0", "#E74C3C"],  # 악성=빨강, 정상=회색
     )
     for autotext in autotexts:
         autotext.set_fontsize(8)
