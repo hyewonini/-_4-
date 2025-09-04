@@ -75,5 +75,5 @@ def show_statistics(df):
         )
         ax.set_ylabel("탐지 건수")
         ax.set_xlabel("룰 이름 (생략 표시)")
-        ax.set_xticklabels(ax.get_xticklabels(), rotation=20)
+        ax.set_xticklabels(ax.get_xticklabels())
         st.pyplot(fig, use_container_width=False)
