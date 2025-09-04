@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.log
+
+# 가상환경
+venv/
+env/
+.venv/
+
+# PyInstaller / 빌드 산출물
+dist/
+build/
+*.spec
+
+# Streamlit / 분석 결과
+results/
+uploads/
+
+# OS 관련
+.DS_Store
+Thumbs.db
+
+# VSCode 설정
+.vscode/
+
