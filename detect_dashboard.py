@@ -199,6 +199,8 @@ if not df.empty:
     st.dataframe(styled_df, use_container_width=True, height=250)
     # st.dataframe(df_display, use_container_width=True, height=250)
 
+st.markdown("---")
+
 # ---------------------------------
 # 3. 업로드된 파일 전체 통계
 # ---------------------------------
@@ -210,15 +212,27 @@ if not df.empty:
     with col1:
         st.subheader("정상 vs 악성 비율")
         counts = df["탐지여부"].value_counts()
-        fig, ax = plt.subplots(figsize=(3, 3))
-        ax.pie(
+
+        fig, ax = plt.subplots(figsize=(2, 2))
+        wedges, texts, autotexts = ax.pie(
             counts,
             labels=counts.index,
             autopct="%1.1f%%",
             startangle=90,
-            colors=["#ff6b6b", "#4ecdc4"],
+            colors=["#E74C3C", "#C0C0C0"],  # 악성=빨강, 정상=녹색
         )
+
+        # 퍼센트 텍스트 크기 줄이기
+        for autotext in autotexts:
+            autotext.set_fontsize(8)
+
+        # 도넛 중앙 흰색 원 추가
+        centre_circle = plt.Circle((0, 0), 0.70, fc="white")
+        fig.gca().add_artist(centre_circle)
+
+        ax.axis("equal")  # 원형 유지
         st.pyplot(fig, use_container_width=False)
+
 
     with col2:
         st.subheader("위험도 분포")
@@ -228,16 +242,33 @@ if not df.empty:
             x=risk_counts.index,
             y=risk_counts.values,
             ax=ax,
-            palette=["#e74c3c", "#f39c12", "#2ecc71"],
+            palette=["#E74C3C", "#F39C12", "#2ECC71"],
         )
         st.pyplot(fig, use_container_width=False)
     
     with col3:
-        st.subheader("룰별 탐지 건수")
-        rule_counts = df["매칭 룰"].value_counts()
-        fig, ax = plt.subplots(figsize=(5, 3))
-        sns.barplot(y=rule_counts.index, x=rule_counts.values, ax=ax, palette="muted")
-        st.pyplot(fig, use_container_width=False)
+        st.subheader("룰별 탐지 건수 (Top 10)")
+
+        rule_counts = df["매칭 룰"].value_counts().head(10)
+
+        max_label_len = 15
+        labels = [
+            (rule if len(rule) <= max_label_len else rule[:max_label_len] + "...")
+            for rule in rule_counts.index
+        ]
+
+        fig, ax = plt.subplots(figsize=(4, 3))
+        sns.barplot(
+            x=labels, 
+            y=rule_counts.values, 
+            ax=ax, 
+            color="#3498db"
+        )
+        ax.set_ylabel("탐지 건수")
+        ax.set_xlabel("룰 이름 (생략 표시)")
+        ax.set_xticklabels(ax.get_xticklabels())
+
+        st.pyplot(fig)
 
 st.markdown("---")
 
